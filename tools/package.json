@@ -1,0 +1,18 @@
+{
+  "name": "jarvis-cli",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CLI TypeScript tanpa dependensi untuk JARVIS AI lokal",
+  "type": "module",
+  "bin": {
+    "jarvis": "./jarvis.ts"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "chat": "node jarvis.ts chat",
+    "status": "node jarvis.ts status"
+  },
+  "engines": {
+    "node": ">=22.6"
+  }
+}

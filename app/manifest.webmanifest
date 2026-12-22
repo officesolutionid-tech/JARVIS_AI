@@ -1,0 +1,25 @@
+{
+  "name": "JARVIS AI — Asisten Pribadi Lokal",
+  "short_name": "JARVIS",
+  "description": "Asisten pribadi lokal: chat AI hybrid, suara, kamera/vision, HUD sci-fi, pengingat, catatan, memori, dan rumah pintar.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#02060b",
+  "theme_color": "#3fe7ff",
+  "categories": ["productivity", "utilities", "lifestyle"],
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Buka Chat", "url": "/?tab=chat", "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Lihat Kamera", "url": "/?tab=vision", "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

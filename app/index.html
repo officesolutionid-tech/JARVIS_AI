@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#03070c">
+  <meta name="description" content="JARVIS AI — asisten pribadi lokal: suara, kamera, chat AI, pengingat, dan rumah pintar.">
+  <title>JARVIS AI</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/offline.js" defer></script>
+  <script src="js/voice.js" defer></script>
+  <script src="js/vision.js" defer></script>
+  <script src="js/hud.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body data-tab="hud">
+
+<!-- Layar boot -->
+<div id="boot" class="boot-screen" aria-hidden="true">
+  <div class="boot-orb"><span></span></div>
+  <div class="boot-title">J A R V I S</div>
+  <pre id="bootLog" class="boot-log"></pre>
+</div>
+
+<div id="app" class="app is-hidden">
+
+  <!-- Bilah atas -->
+  <header class="topbar">
+    <button class="brand" id="brandBtn" type="button" title="Ke HUD">
+      <span class="brand-mark">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/>
+          <circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="2.4"/>
+          <circle cx="32" cy="32" r="13" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/>
+          <circle cx="32" cy="32" r="7" fill="currentColor"/>
+          <path d="M32 3v7M32 54v7M3 32h7M54 32h7" stroke="currentColor" stroke-width="2"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>JARVIS</strong>
+        <small>Just A Rather Very Intelligent System</small>
+      </span>
+    </button>
+
+    <div class="topmeta">
+      <span class="pill" id="aiBadge" title="Mesin AI aktif"><i></i><b>LOKAL</b></span>
+      <span class="pill" id="netBadge" title="Status koneksi"><i></i><b>OFFLINE</b></span>
+      <span class="pill hide-sm" id="batteryBadge" title="Baterai"><i></i><b>BAT --</b></span>
+      <div class="clockbox">
+        <span id="clock">00:00:00</span>
+        <small id="date">—</small>
+      </div>
+      <button id="btnSettings" class="icon-btn" type="button" title="Pengaturan" aria-label="Pengaturan">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5Zm8.2 3.5c0-.5 0-1-.1-1.5l2-1.5-2-3.4-2.3 1a8 8 0 0 0-2.6-1.5L14.8 3h-4l-.4 2.6A8 8 0 0 0 7.8 7l-2.3-1-2 3.4 2 1.5a8.5 8.5 0 0 0 0 3l-2 1.5 2 3.4 2.3-1a8 8 0 0 0 2.6 1.5l.4 2.7h4l.4-2.6a8 8 0 0 0 2.6-1.5l2.3 1 2-3.4-2-1.5c.1-.4.1-.9.1-1.4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <!-- Panel kiri: rumah, sistem, cuaca, pengingat, catatan -->
+    <aside class="panel left" id="panelHome" aria-label="Rumah dan sistem">
+
+      <section class="card system-card">
+        <div class="card-head">
+          <h2>Status Sistem</h2>
+          <span class="tag" id="sysHost">—</span>
+        </div>
+        <div class="meter-row"><span>CPU</span><div class="meter"><i id="barCpu"></i></div><b id="valCpu">--%</b></div>
+        <div class="meter-row"><span>RAM</span><div class="meter"><i id="barRam"></i></div><b id="valRam">--%</b></div>
+        <div class="meter-row"><span>DISK</span><div class="meter"><i id="barDisk"></i></div><b id="valDisk">--%</b></div>
+        <div class="meter-row"><span>SUHU</span><div class="meter"><i id="barTemp"></i></div><b id="valTemp">--°C</b></div>
+        <div class="sys-grid">
+          <div><small>UPTIME</small><b id="valUptime">—</b></div>
+          <div><small>INTI CPU</small><b id="valCores">—</b></div>
+          <div><small>BATERAI</small><b id="valBattery">—</b></div>
+          <div><small>JARINGAN</small><b id="valNet">—</b></div>
+        </div>
+      </section>
+
+      <section class="card weather-card">
+        <div class="card-head">
+          <h2>Cuaca</h2>
+          <span class="tag" id="weatherCity">—</span>
+        </div>
+        <div class="weather-now">
+          <span id="weatherIcon" class="weather-icon">🌡️</span>
+          <div>
+            <b id="weatherTemp">--°C</b>
+            <small id="weatherDesc">Memuat cuaca…</small>
+          </div>
+        </div>
+        <div class="weather-meta" id="weatherMeta">—</div>
+      </section>
+
+      <section class="card devices-card">
+        <div class="card-head">
+          <h2>Perangkat Rumah</h2>
+          <span class="tag" id="homeSource">demo</span>
+        </div>
+        <div id="deviceList" class="device-list"></div>
+        <details class="add-device">
+          <summary>+ Tambah perangkat demo</summary>
+          <form id="deviceForm" class="inline-form wrap">
+            <input type="text" id="devName" placeholder="Nama perangkat" maxlength="60" required>
+            <input type="text" id="devRoom" placeholder="Ruangan" maxlength="40">
+            <select id="devType">
+              <option value="light">Lampu</option>
+              <option value="fan">Kipas</option>
+              <option value="ac">AC</option>
+              <option value="tv">TV</option>
+              <option value="plug">Colokan</option>
+              <option value="switch">Saklar</option>
+            </select>
+            <button class="btn small primary" type="submit">Tambah</button>
+          </form>
+        </details>
+      </section>
+
+      <section class="card reminders-card">
+        <div class="card-head">
+          <h2>Pengingat</h2>
+          <span class="tag" id="remCount">0</span>
+        </div>
+        <div id="reminderList" class="list"></div>
+        <form id="reminderForm" class="inline-form">
+          <input type="time" id="remTime" required aria-label="Waktu pengingat">
+          <input type="text" id="remText" placeholder="Untuk apa?" maxlength="140" aria-label="Teks pengingat">
+          <button class="btn small primary" type="submit">+</button>
+        </form>
+      </section>
+
+      <section class="card notes-card">
+        <div class="card-head">
+          <h2>Catatan &amp; Memori</h2>
+          <span class="tag" id="notesCount">0</span>
+        </div>
+        <form id="noteForm" class="inline-form">
+          <input type="text" id="noteText" placeholder="Tulis catatan singkat…" maxlength="300" aria-label="Catatan baru">
+          <button class="btn small primary" type="submit">+</button>
+        </form>
+        <div id="noteList" class="list compact"></div>
+        <div class="memory-block">
+          <div class="subhead"><span>MEMORI JARVIS</span></div>
+          <div id="factList" class="fact-list"></div>
+          <form id="factForm" class="inline-form">
+            <input type="text" id="factText" placeholder="Ingat bahwa…" maxlength="200" aria-label="Memori baru">
+            <button class="btn small" type="submit">+</button>
+          </form>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Panel tengah: HUD + kamera -->
+    <section class="center" id="panelHud" aria-label="HUD JARVIS">
+
+      <div class="hud-stage" id="orbStage">
+        <div class="hud-grid-bg"></div>
+        <canvas id="orb" aria-hidden="true"></canvas>
+
+        <div class="hud-topline">
+          <span>MARK VII · LOCAL CORE</span>
+          <span id="hudUptime">UPTIME —</span>
+        </div>
+
+        <div class="orb-core">
+          <div class="orb-ring"></div>
+          <div class="orb-title" id="orbName">JARVIS</div>
+          <div class="orb-state" id="orbState">SIAP</div>
+          <div class="orb-sub" id="orbSub">Klik mikrofon untuk bicara</div>
+        </div>
+
+        <div class="hud-readout left">
+          <span>SISTEM</span>
+          <b id="hudCpu">CPU --%</b>
+          <b id="hudRam">RAM --%</b>
+          <b id="hudTemp">SUHU --°C</b>
+        </div>
+        <div class="hud-readout right">
+          <span>LINGKUNGAN</span>
+          <b id="hudWeather">--</b>
+          <b id="hudCity">—</b>
+          <b id="hudTime">--:--</b>
+        </div>
+
+        <div class="hud-bottom">
+          <button id="btnMic" class="orb-btn mic" type="button" title="Push to talk" aria-label="Bicara">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <div class="wavebars" id="wavebars" aria-hidden="true"></div>
+          <button id="btnAnalyze" class="orb-btn ghost" type="button" title="Lihat sekitar dengan kamera" aria-label="Lihat sekitar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="console-card card" id="consoleCard">
+        <div class="console-head">
+          <span>LOG AKTIVITAS</span>
+          <span class="console-live"><i></i>LIVE</span>
+        </div>
+        <div class="console-lines" id="consoleLines"></div>
+      </div>
+
+      <div class="camera-card card" id="cameraCard">
+        <div class="card-head wrap-head">
+          <h2>Computer Vision</h2>
+          <div class="cam-actions">
+            <button id="btnCamStart" class="btn small primary" type="button">Aktifkan</button>
+            <button id="btnCamStop" class="btn small" type="button">Matikan</button>
+            <button id="btnCamSnapshot" class="btn small" type="button">Snapshot</button>
+            <button id="btnCamAnalyze" class="btn small accent" type="button">Analisis</button>
+          </div>
+        </div>
+        <div class="camera-wrap" id="cameraWrap">
+          <video id="camera" playsinline muted autoplay></video>
+          <canvas id="overlay"></canvas>
+          <div class="camera-empty" id="cameraEmpty">
+            <span class="cam-empty-ring"></span>
+            <b>KAMERA NONAKTIF</b>
+            <small>Klik AKTIFKAN untuk memberi izin kamera</small>
+          </div>
+          <div class="camera-hud" id="cameraHud">
+            <span class="ch tl"></span><span class="ch tr"></span><span class="ch bl"></span><span class="ch br"></span>
+            <div class="cam-reticle"></div>
+            <div class="cam-telemetry">
+              <span id="camRes">--×--</span>
+              <span id="camFps">-- FPS</span>
+              <span id="camMotion">GERAK 0%</span>
+              <span id="camBright">TERANG --</span>
+            </div>
+            <div class="cam-label"><i></i><span id="camStatus">STANDBY</span></div>
+          </div>
+        </div>
+        <div class="vision-result" id="visionResult">Belum ada analisis. Aktifkan kamera lalu tekan Analisis.</div>
+      </div>
+
+      <div class="quick-chips" id="quickChips">
+        <button type="button" data-say="Jam berapa?">Jam berapa?</button>
+        <button type="button" data-say="Cuaca hari ini">Cuaca</button>
+        <button type="button" data-say="Status sistem">Sistem</button>
+        <button type="button" data-say="Nyalakan lampu ruang tamu">Nyalakan lampu</button>
+        <button type="button" data-say="Lihat sekitar">Lihat sekitar</button>
+      </div>
+    </section>
+
+    <!-- Panel kanan: chat -->
+    <aside class="panel right" id="panelChat" aria-label="Percakapan JARVIS">
+      <div class="card chat-card">
+        <div class="chat-head">
+          <div>
+            <h2>JARVIS CHAT</h2>
+            <small id="chatSub">Lokal · Hybrid AI</small>
+          </div>
+          <button id="btnNewChat" class="icon-btn small" type="button" title="Bersihkan percakapan" aria-label="Bersihkan percakapan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <div class="messages" id="messages" aria-live="polite"></div>
+
+        <div class="typing is-hidden" id="typing">
+          <span></span><span></span><span></span><em>JARVIS sedang berpikir…</em>
+        </div>
+
+        <div class="chips" id="chatChips">
+          <button type="button" data-say="Apa yang bisa kamu lakukan?">Kemampuan</button>
+          <button type="button" data-say="Ingatkan saya 10 menit lagi untuk minum">Pengingat</button>
+          <button type="button" data-say="Nyalakan semua lampu">Semua lampu</button>
+          <button type="button" data-say="Status rumah">Status rumah</button>
+        </div>
+
+        <form id="composer" class="composer" autocomplete="off">
+          <button type="button" id="btnMicChat" class="icon-btn mic-small" title="Bicara" aria-label="Bicara">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <textarea id="input" rows="1" placeholder="Ketik perintah atau pertanyaan…" maxlength="2000" aria-label="Pesan untuk JARVIS"></textarea>
+          <button type="submit" class="send-btn" title="Kirim" aria-label="Kirim">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.8 20.5 4l-5.8 16.5-3.4-6.8-7.8-1.9Zm7.8 1.9L20.5 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          </button>
+        </form>
+
+        <div class="chat-foot">
+          <label class="switch"><input type="checkbox" id="ttsToggle" checked><span>Suara</span></label>
+          <label class="switch"><input type="checkbox" id="wakeToggle"><span>Mode bangun</span></label>
+          <span id="voiceState" class="voice-state">Suara siap</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Dock bawah (mobile) -->
+  <nav class="dock" aria-label="Navigasi utama">
+    <button type="button" data-tab-go="hud" class="active">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+      <span>HUD</span>
+    </button>
+    <button type="button" data-tab-go="vision">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      <span>Vision</span>
+    </button>
+    <button type="button" data-tab-go="chat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H9l-5 4v-14Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <span>Chat</span>
+    </button>
+    <button type="button" data-tab-go="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5h-5.2v-5H8.7v5H3.5V11Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <span>Rumah</span>
+    </button>
+    <button type="button" data-tab-go="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      <span>Setelan</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Modal Pengaturan -->
+<div class="modal is-hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal-backdrop" data-close-settings></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 id="settingsTitle">Pengaturan JARVIS</h2>
+        <small>Semua pengaturan disimpan lokal di perangkat Anda.</small>
+      </div>
+      <button type="button" class="icon-btn" data-close-settings aria-label="Tutup">✕</button>
+    </div>
+
+    <div class="settings-tabs" id="settingsTabs">
+      <button type="button" class="active" data-settings-tab="ai">AI</button>
+      <button type="button" data-settings-tab="voice">Suara</button>
+      <button type="button" data-settings-tab="vision">Kamera</button>
+      <button type="button" data-settings-tab="weather">Cuaca</button>
+      <button type="button" data-settings-tab="home">Rumah</button>
+      <button type="button" data-settings-tab="general">Umum</button>
+      <button type="button" data-settings-tab="data">Data</button>
+    </div>
+
+    <form id="settingsForm" class="settings-form" autocomplete="off">
+      <div class="settings-body">
+
+        <section class="settings-pane active" data-settings-pane="ai">
+          <div class="field">
+            <label for="cfgAiMode">Mode mesin AI</label>
+            <select id="cfgAiMode">
+              <option value="auto">Otomatis (Ollama lokal → API online → luring)</option>
+              <option value="ollama">Hanya Ollama lokal</option>
+              <option value="openai">Hanya API online (OpenAI-compatible)</option>
+              <option value="offline">Selalu luring (tanpa LLM)</option>
+            </select>
+            <small>Router perintah lokal selalu aktif, apa pun mode AI-nya.</small>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cfgOllamaUrl">URL Ollama</label>
+              <input type="url" id="cfgOllamaUrl" placeholder="http://127.0.0.1:11434">
+            </div>
+            <div class="field">
+              <label for="cfgOllamaModel">Model Ollama</label>
+              <input type="text" id="cfgOllamaModel" placeholder="otomatis (mis. qwen2.5:3b)">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cfgVisionModel">Model visual Ollama (opsional)</label>
+              <input type="text" id="cfgVisionModel" placeholder="mis. llava:7b / qwen2.5vl:3b">
+            </div>
+            <div class="field">
+              <label for="cfgTemperature">Kreativitas (temperature)</label>
+              <input type="number" id="cfgTemperature" min="0" max="1.5" step="0.1" value="0.7">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cfgOpenaiBase">Base URL OpenAI-compatible</label>
+              <input type="url" id="cfgOpenaiBase" placeholder="https://api.openai.com/v1">
+            </div>
+            <div class="field">
+              <label for="cfgOpenaiModel">Model online</label>
+              <input type="text" id="cfgOpenaiModel" placeholder="gpt-4o-mini">
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfgOpenaiKey">API key online <span class="secret-flag is-hidden" id="openaiKeySet">tersimpan</span></label>
+            <input type="password" id="cfgOpenaiKey" placeholder="Kosongkan untuk mempertahankan kunci tersimpan" autocomplete="new-password">
+          </div>
+          <div class="inline-actions">
+            <button type="button" class="btn small" id="btnAiTest">Tes koneksi AI</button>
+            <span class="result-text" id="aiTestResult">—</span>
+          </div>
+          <p class="hint">Contoh Ollama lokal: pasang Ollama, lalu <code>ollama pull qwen2.5:3b</code>. Untuk kamera: <code>ollama pull qwen2.5vl:3b</code>. Tidak ada data yang dikirim ke internet kecuali Anda mengisi API online atau cuaca Open-Meteo.</p>
+        </section>
+
+        <section class="settings-pane" data-settings-pane="voice">
+          <div class="field check-row">
+            <label class="switch"><input type="checkbox" id="cfgVoiceEnabled"><span>Suara aktif</span></label>
+            <label class="switch"><input type="checkbox" id="cfgAutoSpeak"><span>Bacakan jawaban otomatis</span></label>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cfgRate">Kecepatan bicara <b id="rateVal">1.0</b></label>
+              <input type="range" id="cfgRate" min="0.5" max="2" step="0.1" value="1">
+            </div>
+            <div class="field">
+              <label for="cfgPitch">Nada suara <b id="pitchVal">0.9</b></label>
+              <input type="range" id="cfgPitch" min="0.3" max="2" step="0.1" value="0.9">
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfgVoiceLang">Bahasa pengenalan suara</label>
+            <select id="cfgVoiceLang">
+              <option value="id-ID">Bahasa Indonesia (id-ID)</option>
+              <option value="en-US">English (en-US)</option>
+              <option value="en-GB">English (en-GB)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cfgWakeWord">Kata bangun (wake word)</label>
+            <input type="text" id="cfgWakeWord" placeholder="jarvis" maxlength="32">
+            <small>Aktifkan "Mode bangun" di panel chat. Ucapkan misalnya: "Jarvis, nyalakan lampu".</small>
+          </div>
+          <div class="inline-actions">
+            <button type="button" class="btn small" id="btnVoiceTest">Tes suara</button>
+            <span class="result-text" id="voiceTestResult">—</span>
+          </div>
+          <p class="hint">Pengenalan suara memakai mesin browser/Android (Web Speech API). Di APK, JARVIS memakai pengenal suara &amp; TTS bawaan Android lewat jembatan native.</p>
+        </section>
+
+        <section class="settings-pane" data-settings-pane="vision">
+          <div class="field check-row">
+            <label class="switch"><input type="checkbox" id="cfgVisionEnabled"><span>Modul kamera aktif</span></label>
+            <label class="switch"><input type="checkbox" id="cfgAiDescribe"><span>Deskripsi AI saat analisis</span></label>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cfgSensitivity">Sensitivitas gerakan <b id="sensVal">28</b></label>
+              <input type="range" id="cfgSensitivity" min="5" max="80" step="1" value="28">
+            </div>
+            <div class="field">
+              <label for="cfgInterval">Interval analisis (ms)</label>
+              <input type="number" id="cfgInterval" min="500" max="15000" step="100" value="1500">
+            </div>
+          </div>
+          <p class="hint">Video kamera diproses di perangkat. Saat "Analisis" ditekan, satu bingkai dikirim ke server lokal untuk diukur kecerahan, warna, ketajaman, dan gerakannya. Jika "Deskripsi AI" aktif dan model visual tersedia, bingkai itu juga diproses oleh model lokal Anda. Tidak ada gambar yang disimpan.</p>
+        </section>
+
+        <section class="settings-pane" data-settings-pane="weather">
+          <div class="field-row">
+            <div class="field">
+              <label for="cfgCity">Kota</label>
+              <input type="text" id="cfgCity" placeholder="Jakarta" maxlength="80">
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button type="button" class="btn small" id="btnSearchCity">Cari koordinat kota</button>
+            </div>
+          </div>
+          <div id="cityResults" class="city-results"></div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cfgLat">Lintang (latitude)</label>
+              <input type="number" id="cfgLat" step="0.0001" min="-90" max="90">
+            </div>
+            <div class="field">
+              <label for="cfgLon">Bujur (longitude)</label>
+              <input type="number" id="cfgLon" step="0.0001" min="-180" max="180">
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfgCacheMinutes">Simpan cache cuaca (menit)</label>
+            <input type="number" id="cfgCacheMinutes" min="1" max="120" step="1">
+          </div>
+          <p class="hint">Cuaca memakai Open-Meteo (gratis, tanpa API key). Bila offline, JARVIS memakai data terakhir yang tersimpan.</p>
+        </section>
+
+        <section class="settings-pane" data-settings-pane="home">
+          <div class="field">
+            <label for="cfgHaUrl">URL Home Assistant (opsional)</label>
+            <input type="url" id="cfgHaUrl" placeholder="http://192.168.1.10:8123">
+          </div>
+          <div class="field">
+            <label for="cfgHaToken">Token akses jangka panjang <span class="secret-flag is-hidden" id="haTokenSet">tersimpan</span></label>
+            <input type="password" id="cfgHaToken" placeholder="Kosongkan untuk mempertahankan token tersimpan" autocomplete="new-password">
+          </div>
+          <div class="field check-row">
+            <label class="switch"><input type="checkbox" id="cfgDemo"><span>Tampilkan perangkat demo lokal</span></label>
+          </div>
+          <div class="field">
+            <label for="cfgSyncInterval">Interval sinkronisasi (detik)</label>
+            <input type="number" id="cfgSyncInterval" min="5" max="600" step="5">
+          </div>
+          <div class="inline-actions">
+            <button type="button" class="btn small" id="btnHaSync">Sinkronkan sekarang</button>
+            <span class="result-text" id="haResult">—</span>
+          </div>
+          <p class="hint">Bila Home Assistant diisi, JARVIS menampilkan dan mengendalikan entitas <code>light</code>, <code>switch</code>, <code>fan</code>, <code>climate</code>, dan <code>media_player</code> dari HA. Tanpa HA, aplikasi memakai perangkat demo yang bisa ditambah/dihapus.</p>
+        </section>
+
+        <section class="settings-pane" data-settings-pane="general">
+          <div class="field-row">
+            <div class="field">
+              <label for="cfgAssistantName">Nama asisten</label>
+              <input type="text" id="cfgAssistantName" maxlength="32">
+            </div>
+            <div class="field">
+              <label for="cfgUserName">Panggilan untuk Anda</label>
+              <input type="text" id="cfgUserName" maxlength="48">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cfgTimezone">Zona waktu</label>
+              <input type="text" id="cfgTimezone" placeholder="Asia/Jakarta" maxlength="64">
+            </div>
+            <div class="field">
+              <label for="cfgLanguage">Bahasa antarmuka</label>
+              <select id="cfgLanguage">
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English (perintah tetap dipahami)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field check-row">
+            <label class="switch"><input type="checkbox" id="cfgReducedMotion"><span>Kurangi animasi</span></label>
+            <label class="switch"><input type="checkbox" id="cfgShowConsole"><span>Tampilkan log aktivitas</span></label>
+          </div>
+          <p class="hint">Perubahan zona waktu dan panggilan ikut dipakai oleh otak perintah lokal.</p>
+        </section>
+
+        <section class="settings-pane" data-settings-pane="data">
+          <p class="hint">Data JARVIS tersimpan lokal di folder <code>data/</code> (server) atau <code>localStorage</code> (APK/mode mandiri). Berkas cadangan tidak menyertakan API key maupun token Home Assistant.</p>
+          <div class="inline-actions wrap">
+            <button type="button" class="btn small" id="btnExport">Ekspor cadangan JSON</button>
+            <button type="button" class="btn small" id="btnImport">Impor cadangan</button>
+            <input type="file" id="importFile" accept="application/json,.json" class="is-hidden">
+            <button type="button" class="btn small danger" id="btnReset">Reset pengaturan</button>
+            <button type="button" class="btn small danger" id="btnClearHistory">Hapus riwayat chat</button>
+          </div>
+          <div class="field">
+            <label>Informasi</label>
+            <div id="dataInfo" class="data-info">—</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="modal-foot">
+        <span class="result-text" id="settingsResult"></span>
+        <div class="inline-actions">
+          <button type="button" class="btn" data-close-settings>Batal</button>
+          <button type="submit" class="btn primary">Simpan pengaturan</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast is-hidden" role="status"></div>
+
+</body>
+</html>

@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Data pengguna & cadangan lokal
+data/*.json
+data/*.tmp
+*.log
+
+# Android (hasil build)
+android/build/
+android/assets/www/
+android/*.apk
+android/*.idsig
+android/*.aab
+android/*.keystore
+android/sdk_android.jar
+
+# APK siap pasang di installer/android/aplikasi.apk ikut dibagikan
+installer/**/*.idsig
+
+# Node / TypeScript
+tools/node_modules/
+tools/package-lock.json
+npm-debug.log*
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
